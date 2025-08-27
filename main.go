@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"math/rand"
 	"net/http"
 	"time"
@@ -12,17 +13,26 @@ type PassResponse struct {
 	Charset  string `json:"charset"`
 }
 
-func genPassHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed: ", http.StatusMethodNotAllowed)
-		return
+func errJSON(w http.ResponseWriter, mass string, statCode int) {
+	w.WriteHeader(statCode)
+	errResp := map[string]string{"error": mass}
+	json.NewEncoder(w).Encode(errResp)
+}
+
+func genPassHandler(length int) string {
+	charset := "abcdefghigklmnopqrstuvwxyzABCDEFGHIGKLMNOPQRSTUVWXYZ0123456789"
+	password := make([]byte, length)
+
+	for c := range password {
+		password[c] = charset[rand.Intn(len(charset))]
 	}
 
+	return string(password)
 }
 
 func passHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed: ", http.StatusMethodNotAllowed)
+		errJSON(w, "Method not allowed: ", http.StatusMethodNotAllowed)
 		return
 	}
 
